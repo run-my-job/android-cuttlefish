@@ -1,10 +1,6 @@
-name: Documentation 
+name: Documentation
 
-on:
-  push:
-    branches:
-      - "main"
-
+on: push
 permissions:
   contents: read
   pages: write
@@ -16,35 +12,38 @@ concurrency:
 
 jobs:
   document-cvd:
-    runs-on: ubuntu-22.04
+    runs-on: puzl-ubuntu-22.04
     container:
-      image: debian@sha256:823849b88ae7e9b6ceb605fbdf51566499c234a9cfca8da1e4f22234fd65a09c # debian:bullseye-20250317 (amd64)
+      image: 
+        debian@sha256:823849b88ae7e9b6ceb605fbdf51566499c234a9cfca8da1e4f22234fd65a09c      # debian:bullseye-20250317 (amd64)
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
-    - name: Setup apt
-      run: apt update -y && apt upgrade -y
-    - name: Install dependencies
-      run: apt install -y doxygen
-    - name: Run doxygen
-      run: cd base/cvd && doxygen
-    - name: Set up docs folder
-      run: |
-        mv base/cvd/html docs/cvd
-    - name: Fix permissions
-      run: |
-        chmod -c -R +rX "docs" | while read line; do
-          echo "::warning title=Invalid file permissions automatically fixed::$line"
-        done
-    - name: Upload artifact
-      uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # aka v3.0.1
-      with:
-        path: ./docs/
+      - name: Checkout repository
+        uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+      - name: Setup apt
+        run: apt update -y && apt upgrade -y
+      - name: Install dependencies
+        run: apt install -y doxygen
+      - name: Run doxygen
+        run: cd base/cvd && doxygen
+      - name: Set up docs folder
+        run: |
+          mv base/cvd/html docs/cvd
+      - name: Fix permissions
+        run: |
+          chmod -c -R +rX "docs" | while read line; do
+            echo "::warning title=Invalid file permissions automatically fixed::$line"
+          done
+      - name: Upload artifact
+        uses: 
+          actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa   # aka v3.0.1
+        with:
+          path: ./docs/
 
   deploy:
-    runs-on: ubuntu-22.04
+    runs-on: puzl-ubuntu-22.04
     container:
-      image: debian@sha256:823849b88ae7e9b6ceb605fbdf51566499c234a9cfca8da1e4f22234fd65a09c # debian:bullseye-20250317 (amd64)
+      image: 
+        debian@sha256:823849b88ae7e9b6ceb605fbdf51566499c234a9cfca8da1e4f22234fd65a09c      # debian:bullseye-20250317 (amd64)
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

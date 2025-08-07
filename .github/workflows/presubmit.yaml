@@ -1,12 +1,6 @@
-name: Presubmit 
+name: Presubmit
 
-on:
-  pull_request:
-  push:
-    branches-ignore:
-      - main  # push events to main branch occur after PRs are merged, when the same checks were run
-
-
+on: push
 concurrency:
   # limits the workflow to a single run per branch/PR
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,250 +9,268 @@ concurrency:
 
 jobs:
   buildozer:
-    runs-on: ubuntu-22.04
+    runs-on: puzl-ubuntu-22.04
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
-    - name: Install go
-      uses: actions/setup-go@v3
-      with:
-        go-version: '1.23.1'
-    - name: Install buildozer
-      run: go install github.com/bazelbuild/buildtools/buildozer@latest
-    - name: Validate formatting
-      working-directory: base/cvd
-      if: '!cancelled()'
-      run: |
-        if [[ $(buildozer '//...:__pkg__' format 2>&1) ]]; then
-          echo "Please format BUILD.bazel files with \"buildozer '//...:__pkg__' format\"";
-          exit 1;
-        fi
-    - name: Validate no cc_binary targets under //cuttlefish
-      if: '!cancelled()'
-      working-directory: base/cvd
-      run: |
-        if [[ $(buildozer print '//cuttlefish/...:%cc_binary') ]]; then
-          buildozer print '//cuttlefish/...:%cc_binary'
-          echo "Please use cf_cc_binary rather than cc_binary";
-          exit 1;
-        fi
-    - name: Validate no cc_library targets under //cuttlefish
-      if: '!cancelled()'
-      working-directory: base/cvd
-      run: |
-        if [[ $(buildozer print '//cuttlefish/...:%cc_library') ]]; then
-          buildozer print '//cuttlefish/...:%cc_library'
-          echo "Please use cf_cc_library rather than cc_library";
-          exit 1;
-        fi
-    - name: Validate no cc_test targets under //cuttlefish
-      if: '!cancelled()'
-      working-directory: base/cvd
-      run: |
-        if [[ $(buildozer print '//cuttlefish/...:%cc_test') ]]; then
-          buildozer print '//cuttlefish/...:%cc_test'
-          echo "Please use cf_cc_test rather than cc_test";
-          exit 1;
-        fi;
-    - name: Validate no unused loads
-      if: '!cancelled()'
-      working-directory: base/cvd
-      run: |
-        if [[ $(buildozer -stdout=true '//...:__pkg__' 'fix unusedLoads') ]]; then
-          buildozer '//...:__pkg__' 'fix unusedLoads'
-          echo "Please remove unused 'load' statements with \"buildozer '//...:__pkg__' 'fix unusedLoads'\"";
-          exit 1;
-        fi
+      - name: Checkout repository
+        uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+      - name: Install go
+        uses: actions/setup-go@v3
+        with:
+          go-version: '1.23.1'
+      - name: Install buildozer
+        run: go install github.com/bazelbuild/buildtools/buildozer@latest
+      - name: Validate formatting
+        working-directory: base/cvd
+        if: '!cancelled()'
+        run: |
+          if [[ $(buildozer '//...:__pkg__' format 2>&1) ]]; then
+            echo "Please format BUILD.bazel files with \"buildozer '//...:__pkg__' format\"";
+            exit 1;
+          fi
+      - name: Validate no cc_binary targets under //cuttlefish
+        if: '!cancelled()'
+        working-directory: base/cvd
+        run: |
+          if [[ $(buildozer print '//cuttlefish/...:%cc_binary') ]]; then
+            buildozer print '//cuttlefish/...:%cc_binary'
+            echo "Please use cf_cc_binary rather than cc_binary";
+            exit 1;
+          fi
+      - name: Validate no cc_library targets under //cuttlefish
+        if: '!cancelled()'
+        working-directory: base/cvd
+        run: |
+          if [[ $(buildozer print '//cuttlefish/...:%cc_library') ]]; then
+            buildozer print '//cuttlefish/...:%cc_library'
+            echo "Please use cf_cc_library rather than cc_library";
+            exit 1;
+          fi
+      - name: Validate no cc_test targets under //cuttlefish
+        if: '!cancelled()'
+        working-directory: base/cvd
+        run: |
+          if [[ $(buildozer print '//cuttlefish/...:%cc_test') ]]; then
+            buildozer print '//cuttlefish/...:%cc_test'
+            echo "Please use cf_cc_test rather than cc_test";
+            exit 1;
+          fi;
+      - name: Validate no unused loads
+        if: '!cancelled()'
+        working-directory: base/cvd
+        run: |
+          if [[ $(buildozer -stdout=true '//...:__pkg__' 'fix unusedLoads') ]]; then
+            buildozer '//...:__pkg__' 'fix unusedLoads'
+            echo "Please remove unused 'load' statements with \"buildozer '//...:__pkg__' 'fix unusedLoads'\"";
+            exit 1;
+          fi
   staticcheck:
-    runs-on: ubuntu-22.04
+    runs-on: puzl-ubuntu-22.04
     strategy:
       matrix:
-        dir: ["e2etests", "frontend/src/host_orchestrator", "frontend/src/libhoclient", "frontend/src/liboperator", "frontend/src/operator"]
+        dir: ["e2etests", "frontend/src/host_orchestrator", "frontend/src/libhoclient",
+          "frontend/src/liboperator", "frontend/src/operator"]
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
-    - name: Install dependencies
-      uses: actions/setup-go@v3
-      with:
-        go-version: '1.23.1'
-    - run: go version
-    - name: Staticcheck
-      uses: dominikh/staticcheck-action@v1.3.1
-      with:
-        version: "latest"
-        install-go: false
-        working-directory: ${{ matrix.dir }}
+      - name: Checkout repository
+        uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+      - name: Install dependencies
+        uses: actions/setup-go@v3
+        with:
+          go-version: '1.23.1'
+      - run: go version
+      - name: Staticcheck
+        uses: dominikh/staticcheck-action@v1.3.1
+        with:
+          version: "latest"
+          install-go: false
+          working-directory: ${{ matrix.dir }}
   run-frontend-unit-tests:
-    runs-on: ubuntu-22.04
+    runs-on: puzl-ubuntu-22.04
     container:
-      image: debian@sha256:9258a75a7e4323c9e5562b361effc84ee747920116d8adfc98a465a5cdc9150e # debian:bookworm-20250407 (amd64)
+      image: 
+        debian@sha256:9258a75a7e4323c9e5562b361effc84ee747920116d8adfc98a465a5cdc9150e      # debian:bookworm-20250407 (amd64)
     env:
       GOPROJECTS: ('host_orchestrator' 'libhoclient' 'liboperator' 'operator')
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
-    - name: Setup apt
-      run: apt update -y && apt upgrade -y
-    - name: Install dependencies
-      run: apt install -y git golang
-    - name: Go version
-      run: go version
-    - name: Run gofmt check
-      shell: bash
-      run: |
-        projects=${{ env.GOPROJECTS }}
-        for item in "${projects[@]}"; do
-          pushd "frontend/src/${item}"
-          gofmt -d -e . && test -z "$(gofmt -l .)"
-          popd
-        done
-    - name: Run go tests
-      shell: bash
-      run: |
-        projects=${{ env.GOPROJECTS }}
-        for item in "${projects[@]}"; do
-          pushd "frontend/src/${item}"
-          go test ./...
-          popd
-        done
+      - name: Checkout repository
+        uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+      - name: Setup apt
+        run: apt update -y && apt upgrade -y
+      - name: Install dependencies
+        run: apt install -y git golang
+      - name: Go version
+        run: go version
+      - name: Run gofmt check
+        shell: bash
+        run: |
+          projects=${{ env.GOPROJECTS }}
+          for item in "${projects[@]}"; do
+            pushd "frontend/src/${item}"
+            gofmt -d -e . && test -z "$(gofmt -l .)"
+            popd
+          done
+      - name: Run go tests
+        shell: bash
+        run: |
+          projects=${{ env.GOPROJECTS }}
+          for item in "${projects[@]}"; do
+            pushd "frontend/src/${item}"
+            go test ./...
+            popd
+          done
   run-frontend-api-documentation-check:
-    runs-on: ubuntu-22.04
+    runs-on: puzl-ubuntu-22.04
     container:
-      image: debian@sha256:9258a75a7e4323c9e5562b361effc84ee747920116d8adfc98a465a5cdc9150e # debian:bookworm-20250407 (amd64)
+      image: 
+        debian@sha256:9258a75a7e4323c9e5562b361effc84ee747920116d8adfc98a465a5cdc9150e      # debian:bookworm-20250407 (amd64)
     env:
       GOPROJECTS: ('host_orchestrator')
     steps:
-    - name: Setup apt
-      run: apt update -y && apt upgrade -y
-    - name: Install dependencies
-      run: apt install -y git golang
-    - name: Setup git
-      run: |
-        git --version
-        # Fixes fatal: detected dubious ownership in repository at '/__w/android-cuttlefish/android-cuttlefish'
-        git config --global --add safe.directory /__w/android-cuttlefish/android-cuttlefish
-    - name: Go version
-      run: go version
-    - name: Checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
-    - name: Install swag
-      run: go install github.com/swaggo/swag/cmd/swag@latest
-    - name: Run swag check
-      shell: bash
-      run: |
-        $(go env GOPATH)/bin/swag --version
-        projects=${{ env.GOPROJECTS }}
-        for item in "${projects[@]}"; do
-          pushd "frontend/src/${item}"
-          $(go env GOPATH)/bin/swag fmt
-          git diff --exit-code || ( echo "format error: see frontend/src/host_orchestrator/README.md" && false)
-          $(go env GOPATH)/bin/swag init
-          git diff --exit-code || ( echo "This change requires REST API documentation update: see frontend/src/host_orchestrator/README.md" && false)
-          popd
-        done
+      - name: Setup apt
+        run: apt update -y && apt upgrade -y
+      - name: Install dependencies
+        run: apt install -y git golang
+      - name: Setup git
+        run: |
+          git --version
+          # Fixes fatal: detected dubious ownership in repository at '/__w/android-cuttlefish/android-cuttlefish'
+          git config --global --add safe.directory /__w/android-cuttlefish/android-cuttlefish
+      - name: Go version
+        run: go version
+      - name: Checkout repository
+        uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+      - name: Install swag
+        run: go install github.com/swaggo/swag/cmd/swag@latest
+      - name: Run swag check
+        shell: bash
+        run: |
+          $(go env GOPATH)/bin/swag --version
+          projects=${{ env.GOPROJECTS }}
+          for item in "${projects[@]}"; do
+            pushd "frontend/src/${item}"
+            $(go env GOPATH)/bin/swag fmt
+            git diff --exit-code || ( echo "format error: see frontend/src/host_orchestrator/README.md" && false)
+            $(go env GOPATH)/bin/swag init
+            git diff --exit-code || ( echo "This change requires REST API documentation update: see frontend/src/host_orchestrator/README.md" && false)
+            popd
+          done
   run-cvd-unit-tests:
-    runs-on: ubuntu-22.04-4core
+    runs-on: puzl-ubuntu-latest
     container:
-      image: debian@sha256:9258a75a7e4323c9e5562b361effc84ee747920116d8adfc98a465a5cdc9150e # debian:bookworm-20250407 (amd64)
+      image: 
+        debian@sha256:9258a75a7e4323c9e5562b361effc84ee747920116d8adfc98a465a5cdc9150e      # debian:bookworm-20250407 (amd64)
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
-    - name: Setup apt
-      run: apt update -y && apt upgrade -y
-    - name: Install dependencies
-      run: apt install -y git clang libcurl4-openssl-dev clang-tidy libtinfo5 xxd cmake liblzma-dev libvpx-dev libopus-dev libaom-dev autoconf libtool
-    - name: Install bazel
-      run: bash tools/buildutils/installbazel.sh
-    - name: Load cache config
-      run: cat .config/cache-config.env >> $GITHUB_ENV
-    - name: Mount Bazel cache
-      uses: actions/cache/restore@v4
-      with:
-        path: "~/bazel-disk-cache"
-        key: ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-unit-test-${{ github.ref_name }}-${{ github.sha }}
-        restore-keys: |
-          ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-unit-test-${{ github.ref_name }}-
-          ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-unit-test-main-
-          ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-unit-test-
-    - name: Run unit tests
-      run: cd base/cvd && bazel test --disk_cache=$HOME/bazel-disk-cache --sandbox_writable_path=$HOME --test_output=errors ...
-    - name: Upload test logs
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: cvd-unit-tests-logs
-        path: base/cvd/bazel-out/k8-fastbuild/testlogs
+      - name: Checkout repository
+        uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+      - name: Setup apt
+        run: apt update -y && apt upgrade -y
+      - name: Install dependencies
+        run: apt install -y git clang libcurl4-openssl-dev clang-tidy libtinfo5 
+          xxd cmake liblzma-dev libvpx-dev libopus-dev libaom-dev autoconf 
+          libtool
+      - name: Install bazel
+        run: bash tools/buildutils/installbazel.sh
+      - name: Load cache config
+        run: cat .config/cache-config.env >> $GITHUB_ENV
+      - name: Mount Bazel cache
+        uses: actions/cache/restore@v4
+        with:
+          path: "~/bazel-disk-cache"
+          key: ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ 
+            env.CACHE_VERSION }}-unit-test-${{ github.ref_name }}-${{ github.sha
+            }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-unit-test-${{ github.ref_name }}-
+            ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-unit-test-main-
+            ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-unit-test-
+      - name: Run unit tests
+        run: cd base/cvd && bazel test --disk_cache=$HOME/bazel-disk-cache 
+          --sandbox_writable_path=$HOME --test_output=errors ...
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cvd-unit-tests-logs
+          path: base/cvd/bazel-out/k8-fastbuild/testlogs
   build-debian-package:
-    runs-on: ubuntu-22.04-4core
+    runs-on: puzl-ubuntu-latest
     container:
-      image: debian@sha256:823849b88ae7e9b6ceb605fbdf51566499c234a9cfca8da1e4f22234fd65a09c # debian:bullseye-20250317 (amd64)
+      image: 
+        debian@sha256:823849b88ae7e9b6ceb605fbdf51566499c234a9cfca8da1e4f22234fd65a09c      # debian:bullseye-20250317 (amd64)
     steps:
-    - name: Check for dockerenv file
-      run: (ls /.dockerenv && echo 'Found dockerenv') || (echo 'No dockerenv')
-    - name: setup apt
-      run: apt update -y && apt upgrade -y
-    - name: install debuild dependencies
-      run: apt install -y git devscripts config-package-dev debhelper-compat golang protobuf-compiler
-    - name: go version
-      run: go version
-    - name: checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
-      with:
-        path: "android-cuttlefish"
-    - name: install bazel
-      run: bash android-cuttlefish/tools/buildutils/installbazel.sh
-    - name: Load cache config
-      run: cat android-cuttlefish/.config/cache-config.env >> $GITHUB_ENV
-    - name: Mount Bazel cache
-      uses: actions/cache/restore@v4
-      with:
-        path: "~/bazel-disk-cache"
-        key: ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-debian-package-${{ github.ref_name }}-${{ github.sha }}
-        restore-keys: |
-          ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-debian-package-${{ github.ref_name }}-
-          ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-debian-package-main-
-          ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-debian-package-
-    - name: install package build dependencies
-      run: cd android-cuttlefish/base && mk-build-deps -i -t 'apt-get -o Debug::pkgProblemResolver=yes --no-install-recommends -y'
-    - name: build base debian package
-      run: cd android-cuttlefish/base && debuild -e BAZEL_DISK_CACHE_DIR=$HOME/bazel-disk-cache -i -us -uc -b
-    - name: install base debian package
-      run: dpkg -i android-cuttlefish/cuttlefish-base_*_*64.deb || apt-get install -f -y
-    - name: build frontend debian packages
-      run: cd android-cuttlefish/frontend && debuild -i -us -uc -b
-    - name: install user debian package
-      run: dpkg -i android-cuttlefish/cuttlefish-user_*_*64.deb || apt-get install -f -y
-    - name: Build debs.tar
-      run: find . -name 'cuttlefish-*.deb' -print0 | tar -cvf debs.tar --null --files-from -
-    - name: Publish debs.tar
-      uses: actions/upload-artifact@v4
-      with:
-        name: debs
-        path: debs.tar
+      - name: Check for dockerenv file
+        run: (ls /.dockerenv && echo 'Found dockerenv') || (echo 'No dockerenv')
+      - name: setup apt
+        run: apt update -y && apt upgrade -y
+      - name: install debuild dependencies
+        run: apt install -y git devscripts config-package-dev debhelper-compat 
+          golang protobuf-compiler
+      - name: go version
+        run: go version
+      - name: checkout repository
+        uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+        with:
+          path: "android-cuttlefish"
+      - name: install bazel
+        run: bash android-cuttlefish/tools/buildutils/installbazel.sh
+      - name: Load cache config
+        run: cat android-cuttlefish/.config/cache-config.env >> $GITHUB_ENV
+      - name: Mount Bazel cache
+        uses: actions/cache/restore@v4
+        with:
+          path: "~/bazel-disk-cache"
+          key: ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ 
+            env.CACHE_VERSION }}-debian-package-${{ github.ref_name }}-${{ 
+            github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-debian-package-${{ github.ref_name }}-
+            ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-debian-package-main-
+            ${{ runner.os }}-${{ runner.arch }}-bazel-disk-cache-${{ env.CACHE_VERSION }}-debian-package-
+      - name: install package build dependencies
+        run: cd android-cuttlefish/base && mk-build-deps -i -t 'apt-get -o 
+          Debug::pkgProblemResolver=yes --no-install-recommends -y'
+      - name: build base debian package
+        run: cd android-cuttlefish/base && debuild -e 
+          BAZEL_DISK_CACHE_DIR=$HOME/bazel-disk-cache -i -us -uc -b
+      - name: install base debian package
+        run: dpkg -i android-cuttlefish/cuttlefish-base_*_*64.deb || apt-get 
+          install -f -y
+      - name: build frontend debian packages
+        run: cd android-cuttlefish/frontend && debuild -i -us -uc -b
+      - name: install user debian package
+        run: dpkg -i android-cuttlefish/cuttlefish-user_*_*64.deb || apt-get 
+          install -f -y
+      - name: Build debs.tar
+        run: find . -name 'cuttlefish-*.deb' -print0 | tar -cvf debs.tar --null 
+          --files-from -
+      - name: Publish debs.tar
+        uses: actions/upload-artifact@v4
+        with:
+          name: debs
+          path: debs.tar
   e2e-tests-orchestration-build-image:
-    runs-on: ubuntu-24.04
+    runs-on: puzl-ubuntu-24.04
     needs: [build-debian-package]
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
-    - name: Download cuttlefish debs
-      uses: actions/download-artifact@v4
-      with:
-        name: debs
-        github-token: ${{ github.token }}
-    - name: Build image
-      run: |
-        tar -xvf debs.tar && mv android-cuttlefish/cuttlefish*.deb .
-        sudo podman info
-        sudo podman build -f "tools/testutils/cw/Containerfile" --tag "android-cuttlefish-e2etest:latest" .
-        sudo podman save --quiet -o android-cuttlefish-e2etest.tar localhost/android-cuttlefish-e2etest
-    - name: Upload image
-      uses: actions/upload-artifact@v4
-      with:
-        name: android-cuttlefish-e2etest-image-tar
-        path: android-cuttlefish-e2etest.tar
+      - name: Checkout repository
+        uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+      - name: Download cuttlefish debs
+        uses: actions/download-artifact@v4
+        with:
+          name: debs
+          github-token: ${{ github.token }}
+      - name: Build image
+        run: |
+          tar -xvf debs.tar && mv android-cuttlefish/cuttlefish*.deb .
+          sudo podman info
+          sudo podman build -f "tools/testutils/cw/Containerfile" --tag "android-cuttlefish-e2etest:latest" .
+          sudo podman save --quiet -o android-cuttlefish-e2etest.tar localhost/android-cuttlefish-e2etest
+      - name: Upload image
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-cuttlefish-e2etest-image-tar
+          path: android-cuttlefish-e2etest.tar
   e2e-tests-orchestration-runner-1:
-    runs-on: ubuntu-24.04
+    runs-on: puzl-ubuntu-24.04
     needs: [e2e-tests-orchestration-build-image]
     steps:
       - name: Checkout repository
@@ -269,7 +281,7 @@ jobs:
           runner-index: 1
           runners-total: 3
   e2e-tests-orchestration-runner-2:
-    runs-on: ubuntu-24.04
+    runs-on: puzl-ubuntu-24.04
     needs: [e2e-tests-orchestration-build-image]
     steps:
       - name: Checkout repository
@@ -280,7 +292,7 @@ jobs:
           runner-index: 2
           runners-total: 3
   e2e-tests-orchestration-runner-3:
-    runs-on: ubuntu-24.04
+    runs-on: puzl-ubuntu-24.04
     needs: [e2e-tests-orchestration-build-image]
     steps:
       - name: Checkout repository
@@ -291,84 +303,85 @@ jobs:
           runner-index: 3
           runners-total: 3
   e2e-tests-orchestration-runner-special:
-    runs-on: ubuntu-24.04
+    runs-on: puzl-ubuntu-24.04
     needs: [e2e-tests-orchestration-build-image]
     steps:
-    - name: Free disk space
-      uses: jlumbroso/free-disk-space@v1.3.1
-      with:
-        tool-cache: true
-    - name: checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
-    - name: download image
-      uses: actions/download-artifact@v4
-      with:
-        name: android-cuttlefish-e2etest-image-tar
-        github-token: ${{ github.token }}
-    - name: Run tests
-      run: |
-        sudo podman info
-        sudo podman load --quiet -i android-cuttlefish-e2etest.tar && rm android-cuttlefish-e2etest.tar
-        mkdir -p -m 777 /tmp/cw_bazel
-        # Run create_with_gce_credentials_test
-        sudo podman run --name tester -d --privileged --pids-limit=8192 -v /tmp/cw_bazel:/tmp/cw_bazel -v .:/src/workspace -w /src/workspace/e2etests --add-host="metadata.google.internal:127.0.0.1" android-cuttlefish-e2etest:latest
-        sudo podman exec --user=testrunner -it tester bazel --output_user_root=/tmp/cw_bazel/output test //orchestration/create_with_gce_credentials_test:create_with_gce_credentials_test_test
-        sudo podman rm -f tester
-        # Run verify_access_token_test
-        sudo podman run --name tester -d  --privileged --pids-limit=8192 -v /tmp/cw_bazel:/tmp/cw_bazel -v .:/src/workspace -w /src/workspace/e2etests android-cuttlefish-e2etest:latest
-        sleep 30s # Add delay before restarting cuttlefish-host_orchestrator service.
-        sudo podman exec -it tester sh -c 'echo "orchestrator_android_build_url=http://localhost:8090" >> /etc/default/cuttlefish-host_orchestrator && service cuttlefish-host_orchestrator restart'
-        sudo podman exec --user=testrunner -it tester bazel --output_user_root=/tmp/cw_bazel/output test //orchestration/verify_access_token_test:verify_access_token_test_test
-        sudo podman rm -f tester
-        # Run upload_file_test
-        sudo podman run --name tester -d  --privileged --pids-limit=8192 -v /tmp/cw_bazel:/tmp/cw_bazel -v .:/src/workspace -w /src/workspace/e2etests android-cuttlefish-e2etest:latest
-        sudo podman exec -it tester usermod -a -G httpcvd testrunner
-        sudo podman exec --user=testrunner -it tester bazel --output_user_root=/tmp/cw_bazel/output test //orchestration/upload_file_test:upload_file_test_test
-        sudo podman rm -f tester
-        # Run create_with_gce_metadata_credentials_test
-        sudo podman run --name tester -d  --privileged --pids-limit=8192 -v /tmp/cw_bazel:/tmp/cw_bazel -v .:/src/workspace -w /src/workspace/e2etests android-cuttlefish-e2etest:latest
-        sleep 30s # Add delay before restarting cuttlefish-host_orchestrator service.
-        sudo podman exec -it tester sh -c 'echo "build_api_credentials_use_gce_metadata=true" >> /etc/default/cuttlefish-host_orchestrator && service cuttlefish-host_orchestrator restart'
-        sudo podman exec --user=testrunner -it tester bazel --output_user_root=/tmp/cw_bazel/output test //orchestration/create_with_gce_metadata_credentials_test:create_with_gce_metadata_credentials_test_test
-        sudo podman rm -f tester
-    - name: Upload test logs
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: e2e-tests-orchestration-runner-special-testlogs
-        path: /tmp/cw_bazel/output/5d2d32753412f49aca3a92f1e1e5e35e/execroot/_main/_main/bazel-out/k8-fastbuild/testlogs
-    - name: Used disk space
-      run: |
-        df -h
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+      - name: checkout repository
+        uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+      - name: download image
+        uses: actions/download-artifact@v4
+        with:
+          name: android-cuttlefish-e2etest-image-tar
+          github-token: ${{ github.token }}
+      - name: Run tests
+        run: |
+          sudo podman info
+          sudo podman load --quiet -i android-cuttlefish-e2etest.tar && rm android-cuttlefish-e2etest.tar
+          mkdir -p -m 777 /tmp/cw_bazel
+          # Run create_with_gce_credentials_test
+          sudo podman run --name tester -d --privileged --pids-limit=8192 -v /tmp/cw_bazel:/tmp/cw_bazel -v .:/src/workspace -w /src/workspace/e2etests --add-host="metadata.google.internal:127.0.0.1" android-cuttlefish-e2etest:latest
+          sudo podman exec --user=testrunner -it tester bazel --output_user_root=/tmp/cw_bazel/output test //orchestration/create_with_gce_credentials_test:create_with_gce_credentials_test_test
+          sudo podman rm -f tester
+          # Run verify_access_token_test
+          sudo podman run --name tester -d  --privileged --pids-limit=8192 -v /tmp/cw_bazel:/tmp/cw_bazel -v .:/src/workspace -w /src/workspace/e2etests android-cuttlefish-e2etest:latest
+          sleep 30s # Add delay before restarting cuttlefish-host_orchestrator service.
+          sudo podman exec -it tester sh -c 'echo "orchestrator_android_build_url=http://localhost:8090" >> /etc/default/cuttlefish-host_orchestrator && service cuttlefish-host_orchestrator restart'
+          sudo podman exec --user=testrunner -it tester bazel --output_user_root=/tmp/cw_bazel/output test //orchestration/verify_access_token_test:verify_access_token_test_test
+          sudo podman rm -f tester
+          # Run upload_file_test
+          sudo podman run --name tester -d  --privileged --pids-limit=8192 -v /tmp/cw_bazel:/tmp/cw_bazel -v .:/src/workspace -w /src/workspace/e2etests android-cuttlefish-e2etest:latest
+          sudo podman exec -it tester usermod -a -G httpcvd testrunner
+          sudo podman exec --user=testrunner -it tester bazel --output_user_root=/tmp/cw_bazel/output test //orchestration/upload_file_test:upload_file_test_test
+          sudo podman rm -f tester
+          # Run create_with_gce_metadata_credentials_test
+          sudo podman run --name tester -d  --privileged --pids-limit=8192 -v /tmp/cw_bazel:/tmp/cw_bazel -v .:/src/workspace -w /src/workspace/e2etests android-cuttlefish-e2etest:latest
+          sleep 30s # Add delay before restarting cuttlefish-host_orchestrator service.
+          sudo podman exec -it tester sh -c 'echo "build_api_credentials_use_gce_metadata=true" >> /etc/default/cuttlefish-host_orchestrator && service cuttlefish-host_orchestrator restart'
+          sudo podman exec --user=testrunner -it tester bazel --output_user_root=/tmp/cw_bazel/output test //orchestration/create_with_gce_metadata_credentials_test:create_with_gce_metadata_credentials_test_test
+          sudo podman rm -f tester
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-tests-orchestration-runner-special-testlogs
+          path: 
+            /tmp/cw_bazel/output/5d2d32753412f49aca3a92f1e1e5e35e/execroot/_main/_main/bazel-out/k8-fastbuild/testlogs
+      - name: Used disk space
+        run: |
+          df -h
   docker-image-check:
-    runs-on: ubuntu-22.04
+    runs-on: puzl-ubuntu-22.04
     needs: [build-debian-package]
     steps:
-    - name: Free disk space
-      uses: jlumbroso/free-disk-space@v1.3.1
-      with:
-        tool-cache: true
-    - name: Checkout repository
-      uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
-    - name: Download cuttlefish debs
-      uses: actions/download-artifact@v4
-      with:
-        name: debs
-        github-token: ${{ github.token }}
-    - name: Run check
-      shell: bash
-      run: |
-        tar -xvf debs.tar && mv android-cuttlefish/cuttlefish*.deb .
-        ./docker/image-builder.sh -m dev
-        docker images
-        sudo docker run --privileged -d -p 2080:2080 cuttlefish-orchestration:latest
-        # Wait for HO service to start.
-        sleep 10s
-        res=$( curl -v http://localhost:2080/cvds )
-        echo "response: ${res}"
-        test "${res}" = '{"cvds":[]}'
-        # Run create_from_images_zip_test e2e tests
-        cd e2etests
-        bazel test orchestration/create_from_images_zip_test:create_from_images_zip_test_test
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+      - name: Checkout repository
+        uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # aka v2
+      - name: Download cuttlefish debs
+        uses: actions/download-artifact@v4
+        with:
+          name: debs
+          github-token: ${{ github.token }}
+      - name: Run check
+        shell: bash
+        run: |
+          tar -xvf debs.tar && mv android-cuttlefish/cuttlefish*.deb .
+          ./docker/image-builder.sh -m dev
+          docker images
+          sudo docker run --privileged -d -p 2080:2080 cuttlefish-orchestration:latest
+          # Wait for HO service to start.
+          sleep 10s
+          res=$( curl -v http://localhost:2080/cvds )
+          echo "response: ${res}"
+          test "${res}" = '{"cvds":[]}'
+          # Run create_from_images_zip_test e2e tests
+          cd e2etests
+          bazel test orchestration/create_from_images_zip_test:create_from_images_zip_test_test
 
 
